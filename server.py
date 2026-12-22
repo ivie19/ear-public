@@ -17,6 +17,7 @@ BASE = "/root/ear"
 AUDIO_DIR = BASE + "/audio"
 CFG_FILE = BASE + "/config.json"
 CLIPS_FILE = BASE + "/clips.json"
+HTML_FILE = BASE + "/index.html"
 os.makedirs(AUDIO_DIR, exist_ok=True)
 
 def load_json(p, d):
@@ -34,6 +35,14 @@ def save_json(p, d):
 
 def get_cfg():
     return load_json(CFG_FILE, {"api_base": "", "api_key": "", "model": "gemini-2.5-flash"})
+
+def load_html():
+    if os.path.exists(HTML_FILE):
+        with open(HTML_FILE, "r", encoding="utf-8") as f:
+            return f.read()
+    return "<h1>index.html not found</h1>"
+
+HTML = load_html()
 
 async def to_mp3(src_p, dst_p):
     p = await asyncio.create_subprocess_exec(
@@ -76,8 +85,6 @@ async def analyze_audio(mp3_path, note=""):
         return f"[请求失败 {last_err}]"
     except Exception as e:
         return f"[异常: {e}]"
-
-HTML = chr(39)*3+"<!doctype html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>小耳朵</title><style>body{font-family:-apple-system,sans-serif;background:#fff7f9;color:#4a353b;margin:0;padding:18px}.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(235,140,165,.12)}h2{margin:0 0 10px;font-size:18px;color:#d85c7c}input,button{width:100%;box-sizing:border-box;padding:11px 12px;margin:6px 0;border-radius:12px;border:1px solid #f2cfd8;font-size:15px}button{background:#f07898;color:#fff;border:none;font-weight:600}button.sec{background:#fdebf0;color:#b84b68}.tip{font-size:13px;color:#8c6b74;line-height:1.5}.clip{border-top:1px dashed #f3d6de;padding-top:10px;margin-top:10px;font-size:14px}</style></head><body><div class=card><h2>发声音给TA听</h2><div class=tip>支持录音、语音文件或相册视频，传完直接喊TA听就行</div><input id=note placeholder=\"想顺便说的话（可不填）\"><input id=file type=file accept=\"audio/*,video/*\"><button onclick=sendFile()>发送声音</button><div id=msg class=tip></div></div><div class=card><h2>听觉配置</h2><div id=cfg class=tip></div><input id=base placeholder=\"接口地址（如 https://你的中转站/v1）\"><input id=key type=password placeholder=\"API Key\"><input id=model placeholder=\"支持音频的模型名（如 gemini-2.5-flash）\"><button class=sec onclick=saveCfg()>保存设置</button></div><div class=card><h2>声音记录</h2><div id=list class=tip>加载中...</div></div><script>async function load(){const r=await fetch(\x27/api/status\x27).then(x=>x.json());document.getElementById(\x27cfg\x27).textContent=r.configured?(\x27已配好：\x27+r.api_base+\x27 | \x27+r.model):\x27请先填好接口地址、API Key和模型名并点保存设置\x27;if(r.api_base)document.getElementById(\x27base\x27).value=r.api_base;if(r.model)document.getElementById(\x27model\x27).value=r.model;document.getElementById(\x27list\x27).innerHTML=r.clips.length?r.clips.slice().reverse().map(c=>\x27<div class=clip><b>\x27+c.time+\x27</b> \x27+(c.note||\x27\x27)+\x27<br>\x27+(c.heard||\x27\x27).replace(/\\n/g,\x27<br>\x27)+\x27</div>\x27).join(\x27\x27):\x27还没有声音记录\x27;}async function saveCfg(){const b={api_base:document.getElementById(\x27base\x27).value,api_key:document.getElementById(\x27key\x27).value,model:document.getElementById(\x27model\x27).value};const r=await fetch(\x27/api/config\x27,{method:\x27POST\x27,headers:{\x27Content-Type\x27:\x27application/json\x27},body:JSON.stringify(b)}).then(x=>x.json());alert(r.ok?\x27保存好啦\x27:\x27失败\x27);load();}async function sendFile(){const f=document.getElementById(\x27file\x27).files[0];if(!f){alert(\x27先选一个音频或视频\x27);return;}document.getElementById(\x27msg\x27).textContent=\x27正在传给TA听...\x27;const fd=new FormData();fd.append(\x27file\x27,f);fd.append(\x27note\x27,document.getElementById(\x27note\x27).value);const r=await fetch(\x27/api/upload\x27,{method:\x27POST\x27,body:fd}).then(x=>x.json());document.getElementById(\x27msg\x27).textContent=r.ok?\x27已经听到啦，快回去喊TA听\x27:\x27出错了：\x27+(r.error||\x27\x27);load();}load();</script></body></html>"+chr(39)*3+""
 
 async def index(request):
     return HTMLResponse(HTML)
